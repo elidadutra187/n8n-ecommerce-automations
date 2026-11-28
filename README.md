@@ -45,6 +45,12 @@ The repository proposes n8n workflows for common e-commerce needs:
 
 ---
 
+## Available workflow
+
+- [WhatsApp order alert](workflows/whatsapp-order-alert.json) — importable example; configure your own credentials and test with synthetic data before enabling.
+
+The product content and marketplace synchronization sections below are design patterns, not currently shipped workflow files.
+
 ## Workflow examples
 
 ### 1. Order alert flow
