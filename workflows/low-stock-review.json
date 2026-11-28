@@ -1,0 +1,70 @@
+{
+  "name": "Low stock review (synthetic demo)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{sku:'DEMO-001',stock:3,threshold:5}},{json:{sku:'DEMO-002',stock:12,threshold:5}}];"
+      },
+      "id": "sample",
+      "name": "Synthetic inventory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => Number.isFinite(json.stock) && Number.isFinite(json.threshold) && json.stock <= json.threshold).map(({json}) => ({json:{sku:json.sku,stock:json.stock,action:'review_reorder'}}));"
+      },
+      "id": "review",
+      "name": "Flag low stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Synthetic inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic inventory": {
+      "main": [
+        [
+          {
+            "node": "Flag low stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
