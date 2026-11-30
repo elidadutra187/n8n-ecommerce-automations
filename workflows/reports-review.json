@@ -1,0 +1,74 @@
+{
+  "name": "reports - offline review contract",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{\"tenant_id\":\"store_demo_01\",\"event_id\":\"event_demo_01\",\"kind\":\"reports\",\"version\":2,\"payload\":{\"revenue\":1200,\"spend\":300,\"orders\":10}}}];"
+      },
+      "id": "fixture",
+      "name": "Fictional event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const transform = function transform(events, expectedKind) {\n  const supported = ['orders','whatsapp','inventory','crm','catalog','erp','marketplace','seo','support','reports','errors'];\n  if (!supported.includes(expectedKind) || !Array.isArray(events) || events.length > 500) throw new Error('INVALID_BATCH');\n  const seen = new Set();\n  const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);\n  const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;\n  return events.map(event => {\n    if (!event || !id(event.tenant_id) || !id(event.event_id) || event.kind !== expectedKind || !Number.isSafeInteger(event.version) || event.version < 1 || !event.payload || typeof event.payload !== 'object') throw new Error('INVALID_EVENT');\n    const key = [event.tenant_id, expectedKind, event.event_id].join(':');\n    const out = {tenant_id:event.tenant_id, idempotency_key:key, version:event.version, dry_run:true};\n    if (seen.has(key)) return {...out, action:'skip_duplicate'};\n    seen.add(key);\n    const p=event.payload;\n    if (expectedKind==='orders') {\n      if (!id(p.order_id) || !['paid','pending','cancelled'].includes(p.status)) throw new Error('INVALID_ORDER');\n      return {...out, action:p.status==='paid'?'review_fulfillment':'record_order_state', order_id:p.order_id, status:p.status};\n    }\n    if (expectedKind==='whatsapp' || expectedKind==='crm') {\n      if (!id(p.contact_id) || typeof p.consent!=='boolean' || typeof p.opt_out!=='boolean') throw new Error('INVALID_CONTACT');\n      if (p.opt_out || !p.consent) return {...out, action:'suppress_contact', contact_id:p.contact_id};\n      return {...out, action:expectedKind==='whatsapp'?'review_approved_template':'qualify_lead', contact_id:p.contact_id};\n    }\n    if (['inventory','catalog','marketplace'].includes(expectedKind)) {\n      if (!id(p.sku) || !Number.isSafeInteger(p.saved_version) || p.saved_version<0) throw new Error('INVALID_PRODUCT');\n      if (event.version<=p.saved_version) return {...out,action:'skip_stale',sku:p.sku};\n      if (expectedKind==='inventory') {\n        if (!Number.isSafeInteger(p.stock) || p.stock<0 || !Number.isSafeInteger(p.threshold) || p.threshold<0) throw new Error('INVALID_STOCK');\n        return {...out,action:p.stock<=p.threshold?'review_reorder':'no_change',sku:p.sku,stock:p.stock};\n      }\n      if (!['active','archived'].includes(p.status)) throw new Error('INVALID_PRODUCT_STATUS');\n      return {...out,action:expectedKind==='catalog'?'review_catalog_update':'review_listing_update',sku:p.sku,status:p.status};\n    }\n    if (expectedKind==='erp') {\n      if (!id(p.order_id) || !Array.isArray(p.items) || !p.items.length || p.items.length>100 || p.items.some(i=>!id(i.sku)||!Number.isSafeInteger(i.quantity)||i.quantity<1)) throw new Error('INVALID_ERP_ORDER');\n      return {...out,action:'review_erp_export',order_id:p.order_id,items:p.items.map(i=>({sku:i.sku,quantity:i.quantity}))};\n    }\n    if (expectedKind==='seo') {\n      if (!id(p.sku) || typeof p.title!=='string' || !p.title.trim() || p.title.length>160 || /[<>]/.test(p.title)) throw new Error('INVALID_SEO');\n      return {...out,action:'review_seo_draft',sku:p.sku,title:p.title.trim()};\n    }\n    if (expectedKind==='support') {\n      if (!id(p.case_id) || !['catalog','installation','billing','other'].includes(p.category)) throw new Error('INVALID_CASE');\n      return {...out,action:'human_handoff',case_id:p.case_id,queue:p.category};\n    }\n    if (expectedKind==='reports') {\n      if (![p.revenue,p.spend,p.orders].every(number) || !Number.isSafeInteger(p.orders)) throw new Error('INVALID_METRICS');\n      return {...out,action:'review_daily_report',revenue:p.revenue,spend:p.spend,orders:p.orders,roas:p.spend?p.revenue/p.spend:null};\n    }\n    if (!id(p.operation_id) || !['TIMEOUT','RATE_LIMIT','UNAUTHORIZED','VALIDATION','UNKNOWN'].includes(p.code)) throw new Error('INVALID_ERROR');\n    return {...out,action:p.code==='TIMEOUT'?'reconcile_before_retry':'human_review',operation_id:p.operation_id,code:p.code};\n  });\n};\nreturn transform($input.all().map(item => item.json), \"reports\").map(json => ({json}));"
+      },
+      "id": "plan",
+      "name": "Validate and plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fictional event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fictional event": {
+      "main": [
+        [
+          {
+            "node": "Validate and plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -1,137 +1,94 @@
 # n8n E-commerce Automations
 
-**Workflow templates and automation logic for e-commerce operations using n8n, APIs, WhatsApp and structured data.**
+Eleven self-contained JSON workflows for reviewing fictional commerce events.
+They run manually, validate inputs and produce an explicit `dry_run` action plan.
+They do not send messages, update inventory, write to an ERP or charge customers.
 
-This repository documents automation patterns for online stores, marketplaces and commercial operations that need to reduce manual work between orders, customer service, catalog updates and internal alerts.
+The earlier WhatsApp example combined an unauthenticated webhook, a hardcoded
+recipient, raw order forwarding and saved execution payloads. It has been
+replaced by the offline consent-aware contract below. Historical exports are
+obsolete and must not be activated.
 
-Repository: [elidadutra187/n8n-ecommerce-automations](https://github.com/elidadutra187/n8n-ecommerce-automations)
+| Domain | Workflow | Result |
+|---|---|---|
+| Orders | [orders-review](workflows/orders-review.json) | Fulfillment review for paid orders |
+| WhatsApp | [whatsapp-order-alert](workflows/whatsapp-order-alert.json) | Approved-template review or contact suppression |
+| Inventory | [low-stock-review](workflows/low-stock-review.json) | Low-stock review, stale-version rejection |
+| CRM | [crm-review](workflows/crm-review.json) | Qualification with current consent and opt-out |
+| Catalog | [catalog-review](workflows/catalog-review.json) | SKU-based catalog projection |
+| ERP | [erp-review](workflows/erp-review.json) | Validated line-item export plan |
+| Marketplace | [marketplace-review](workflows/marketplace-review.json) | Versioned listing projection |
+| SEO | [seo-review](workflows/seo-review.json) | Plain-text draft validation; no AI API calls |
+| Support | [support-review](workflows/support-review.json) | Human queue assignment without message-body forwarding |
+| Reports | [reports-review](workflows/reports-review.json) | Daily totals and undefined ROAS for zero spend |
+| Errors | [errors-review](workflows/errors-review.json) | Reconcile timeout outcomes before retrying |
 
----
+## Run and inspect
 
-## Business problem
+1. In n8n, import a workflow JSON using **Import from File**.
+2. Keep it inactive. Run **Manual Trigger**; inspect the fictional event and plan.
+3. Edit the fictional event to test a refused input or opt-out.
 
-E-commerce operations often depend on repetitive manual routines: checking orders, sending internal alerts, updating spreadsheets, following up with customers, organizing product data and monitoring operational status.
+JSON uses built-in Manual Trigger v1 and JavaScript Code v2 nodes. The repository
+tests execute the exported Code-node JavaScript and check graph references;
+they do not replace import verification in your deployed n8n version. No hosted
+n8n account or production provider integration was used for this validation.
 
-When these tasks are handled manually, teams lose time, information becomes fragmented and commercial opportunities are harder to track.
-
-This project organizes reusable automation flows to connect **e-commerce, CRM, WhatsApp, spreadsheets, APIs and internal operations**.
-
----
-
-## What it does
-
-The repository proposes n8n workflows for common e-commerce needs:
-
-- order alerts;
-- WhatsApp notifications;
-- customer follow-up;
-- product/catalog updates;
-- marketplace and store synchronization;
-- operational logging;
-- low-stock or status alerts;
-- SEO content support through AI integrations.
-
----
-
-## Stack
-
-- **n8n** for workflow automation
-- **Webhooks** for real-time triggers
-- **REST APIs** for integrations
-- **WhatsApp Business** for operational and customer messages
-- **Google Sheets / structured tables** for logs and review
-- **Claude API / AI tools** for content workflows when needed
-- **E-commerce platforms** such as Nuvemshop, marketplaces and ERP systems
-
----
-
-## Available workflow
-
-- [WhatsApp order alert](workflows/whatsapp-order-alert.json) — importable example; configure your own credentials and test with synthetic data before enabling.
-
-The product content and marketplace synchronization sections below are design patterns, not currently shipped workflow files.
-
-## Workflow examples
-
-### 1. Order alert flow
-
-```text
-New order / ERP event
-→ Parse order data
-→ Format internal message
-→ Send WhatsApp alert
-→ Log status
+```bash
+node --test tests/*.test.cjs
+node scripts/generate.cjs
+git diff --exit-code -- workflows examples/manifest.json
 ```
 
-### 2. Product content workflow
+The source of all embedded transformations is [src/transform.cjs](src/transform.cjs).
+Regenerate exports after changing it. [The fixture manifest](examples/manifest.json)
+contains expected outputs' actions. No package install is required for the tests.
 
-```text
-Product row added
-→ Read product data
-→ Generate or validate SEO description
-→ Write result back to review table
-→ Mark as ready for publishing
+## Integration boundary
+
+```mermaid
+flowchart LR
+  A[Manual fictional event] --> B[Validate tenant, identity and version]
+  B --> C[Domain-specific projection]
+  C --> D[Dry-run review plan]
+  D -. future approved adapter .-> E[Authenticated provider API]
 ```
 
-### 3. Marketplace synchronization logic
+To build an actual integration, replace the sample input with an authenticated
+provider adapter and keep the dry-run review until a sandbox is verified.
+Derive the tenant from the authenticated installation; never trust a caller's
+`tenant_id` as authorization. Verify webhook signatures over raw bytes, check
+provider replay rules and map stable provider event IDs into the envelope.
 
-```text
-Scheduled trigger
-→ Fetch product data
-→ Normalize fields
-→ Compare catalog status
-→ Update destination system
-→ Log changes and errors
-```
+Configure secrets in n8n Credentials, outside exports. Define API base URLs
+in instance configuration with an allowlist; do not accept destination URLs
+from event payloads. Scope credentials per provider/account. Validate current
+consent and opt-out immediately before any eventual message send.
 
----
+`idempotency_key` scopes an event to a tenant and domain. **Deduplication here
+is batch-local only.** Before adding side effects, persist a unique key with an
+atomic insert, track intent/outcome, and reconcile unknown provider outcomes.
+Use the existing application store where possible; do not create a polling
+database or recurring idle job. Do not claim exactly-once delivery.
 
-## How it works
+Project only required fields. The exports disable saving successful, failed and
+manual execution payloads. Review instance retention and execution permissions
+before introducing real data. Error plans accept codes, never raw provider
+messages, authorization headers or full customer records. Read latest saved
+product versions from an authenticated tenant cache before accepting updates;
+these fixtures do not query a database or enforce cross-process ordering.
 
-Each workflow is built around a simple operational principle:
+For a production error workflow, connect n8n's Error Trigger separately and
+project a sanitized event into the error contract. Do not replay payment,
+message or inventory writes blindly after a timeout.
 
-1. receive an event or scheduled trigger;
-2. normalize the data;
-3. decide the next action;
-4. send information to the right channel;
-5. log the result for follow-up.
+## Limits and references
 
-This makes the automation easier to audit and safer to adapt for different businesses.
+These are tested transformation/review workflows, **not production-certified
+connectors** for Nuvemshop, Yampi, Shopify, WhatsApp or an ERP. Provider-specific
+authorization, retry policies and sandbox tests remain adapter work. No API
+cost, hosting plan or recurring task is enabled by importing these files.
 
----
-
-## Use cases
-
-- Small e-commerce teams that need operational alerts
-- Stores using WhatsApp as a sales or support channel
-- Marketplace sellers handling catalog updates
-- Teams that want to connect ERP, CRM and marketing tools
-- Marketing operations teams that need repeatable workflows
-
----
-
-## Expected impact
-
-- Less manual checking
-- Faster response to commercial events
-- Better visibility across orders and leads
-- More reliable internal communication
-- Easier scaling of e-commerce operations
-- Stronger connection between marketing, sales and operations
-
----
-
-## Status
-
-Portfolio case / workflow library.
-
-This project represents practical **Marketing Operations and E-commerce Automation** work, connecting tools, data and processes to improve efficiency.
-
----
-
-## Author
-
-**Élida Dutra**  
-Growth · E-commerce Ops · CRM · Automation · AI Workflows
-
-[LinkedIn](https://www.linkedin.com/in/elidadutra) · [GitHub](https://github.com/elidadutra187)
+- [n8n import/export documentation](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/manage-workflows/export-and-import.md)
+- [Official error-handling guidance](https://github.com/n8n-io/skills/blob/main/skills/n8n-error-handling-official/references/ERROR_WORKFLOWS.md)
+- [Security policy](SECURITY.md) · [MIT license](LICENSE)
