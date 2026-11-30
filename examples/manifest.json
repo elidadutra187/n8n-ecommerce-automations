@@ -1,0 +1,179 @@
+[
+  {
+    "kind": "orders",
+    "file": "workflows/orders-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "orders",
+      "version": 2,
+      "payload": {
+        "order_id": "order_demo_01",
+        "status": "paid"
+      }
+    },
+    "expected_action": "review_fulfillment"
+  },
+  {
+    "kind": "whatsapp",
+    "file": "workflows/whatsapp-order-alert.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "whatsapp",
+      "version": 2,
+      "payload": {
+        "contact_id": "contact_demo_01",
+        "consent": true,
+        "opt_out": false
+      }
+    },
+    "expected_action": "review_approved_template"
+  },
+  {
+    "kind": "inventory",
+    "file": "workflows/low-stock-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "inventory",
+      "version": 2,
+      "payload": {
+        "sku": "SKU_DEMO_01",
+        "saved_version": 1,
+        "stock": 3,
+        "threshold": 5
+      }
+    },
+    "expected_action": "review_reorder"
+  },
+  {
+    "kind": "crm",
+    "file": "workflows/crm-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "crm",
+      "version": 2,
+      "payload": {
+        "contact_id": "contact_demo_02",
+        "consent": true,
+        "opt_out": false
+      }
+    },
+    "expected_action": "qualify_lead"
+  },
+  {
+    "kind": "catalog",
+    "file": "workflows/catalog-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "catalog",
+      "version": 2,
+      "payload": {
+        "sku": "SKU_DEMO_01",
+        "saved_version": 1,
+        "status": "active"
+      }
+    },
+    "expected_action": "review_catalog_update"
+  },
+  {
+    "kind": "erp",
+    "file": "workflows/erp-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "erp",
+      "version": 2,
+      "payload": {
+        "order_id": "order_demo_01",
+        "items": [
+          {
+            "sku": "SKU_DEMO_01",
+            "quantity": 2
+          }
+        ]
+      }
+    },
+    "expected_action": "review_erp_export"
+  },
+  {
+    "kind": "marketplace",
+    "file": "workflows/marketplace-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "marketplace",
+      "version": 2,
+      "payload": {
+        "sku": "SKU_DEMO_01",
+        "saved_version": 1,
+        "status": "archived"
+      }
+    },
+    "expected_action": "review_listing_update"
+  },
+  {
+    "kind": "seo",
+    "file": "workflows/seo-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "seo",
+      "version": 2,
+      "payload": {
+        "sku": "SKU_DEMO_01",
+        "title": "Caderno Aurora - exemplo ficticio"
+      }
+    },
+    "expected_action": "review_seo_draft"
+  },
+  {
+    "kind": "support",
+    "file": "workflows/support-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "support",
+      "version": 2,
+      "payload": {
+        "case_id": "case_demo_01",
+        "category": "installation"
+      }
+    },
+    "expected_action": "human_handoff"
+  },
+  {
+    "kind": "reports",
+    "file": "workflows/reports-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "reports",
+      "version": 2,
+      "payload": {
+        "revenue": 1200,
+        "spend": 300,
+        "orders": 10
+      }
+    },
+    "expected_action": "review_daily_report"
+  },
+  {
+    "kind": "errors",
+    "file": "workflows/errors-review.json",
+    "fixture": {
+      "tenant_id": "store_demo_01",
+      "event_id": "event_demo_01",
+      "kind": "errors",
+      "version": 2,
+      "payload": {
+        "operation_id": "operation_demo_01",
+        "code": "TIMEOUT"
+      }
+    },
+    "expected_action": "reconcile_before_retry"
+  }
+]
