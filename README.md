@@ -1,5 +1,8 @@
 # n8n E-commerce Automations
 
+[![Offline workflow tests](https://github.com/elidadutra187/n8n-ecommerce-automations/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/elidadutra187/n8n-ecommerce-automations/actions/workflows/contracts.yml)
+
+
 Eleven self-contained JSON workflows for reviewing fictional commerce events.
 They run manually, validate inputs and produce an explicit `dry_run` action plan.
 They do not send messages, update inventory, write to an ERP or charge customers.
