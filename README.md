@@ -23,6 +23,12 @@ obsolete and must not be activated.
 | Reports | [reports-review](workflows/reports-review.json) | Daily totals and undefined ROAS for zero spend |
 | Errors | [errors-review](workflows/errors-review.json) | Reconcile timeout outcomes before retrying |
 
+## Explore safely
+
+Start with [order review](workflows/orders-review.json), [catalog review](workflows/catalog-review.json) or [error reconciliation](workflows/errors-review.json); inspect [expected output actions](examples/manifest.json). The workflows are manually triggered, offline review plans rather than production connectors. See [the independent commerce demos](https://elidadutra187.github.io/eluna-lab-showcase/demos/) for adjacent examples.
+
+**Verification evidence** (18 December 2026): [Offline workflow contracts — passed in verified run](https://github.com/elidadutra187/n8n-ecommerce-automations/actions/runs/46425859038). This links a completed historical check, not a promise of current or production test coverage. [Current workflow runs](https://github.com/elidadutra187/n8n-ecommerce-automations/actions).
+
 ## Run and inspect
 
 1. In n8n, import a workflow JSON using **Import from File**.
