@@ -1,3 +1,5 @@
+![E-commerce Automations](profile-cover.svg)
+
 # n8n E-commerce Automations
 
 [![Offline workflow tests](https://github.com/elidadutra187/n8n-ecommerce-automations/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/elidadutra187/n8n-ecommerce-automations/actions/workflows/contracts.yml)
